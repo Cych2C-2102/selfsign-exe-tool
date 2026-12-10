@@ -1,0 +1,27 @@
+# 签名产物
+*_signed.exe
+*_double_signed.exe
+
+# 证书与私钥（运行时生成，切勿提交）
+*.pfx
+*.p12
+*.cer
+*.key
+*.pvk
+tmp_*.cnf
+tmp_*.key
+
+# 外部工具（需用户自备，不可分发）
+signtool.exe
+signtool.*.exe
+
+# 输出目录
+output/
+
+# 系统与编辑器
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.log
