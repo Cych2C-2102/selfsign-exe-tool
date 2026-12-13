@@ -3,29 +3,29 @@ chcp 936 >nul
 setlocal enableextensions enabledelayedexpansion
 cd /d "%~dp0"
 
-set "VER=1.4"
+set "VER=1.5"
 set "CER_SHA1=..\code_sha1.cer"
 set "CER_SHA256=..\code_sha256.cer"
 set "OK=0"
 set "FAIL=0"
 
 echo ==================================================
-echo   证书导入工具  v%VER%   导入到受信任根证书颁发机构
+echo   证书导入工具   v%VER%   导入到受信任的根证书颁发机构
 echo ==================================================
 echo.
 
 fltmc >nul 2>&1
 if errorlevel 1 (
     echo [错误] 需要管理员权限
-    echo        请右键本文件，选择"以管理员身份运行"
+    echo        右键本文件，选择"以管理员身份运行"
     echo.
     pause
     exit /b 1
 )
 
 if not exist "%CER_SHA1%" if not exist "%CER_SHA256%" (
-    echo [错误] 上级目录既没有 code_sha1.cer 也没有 code_sha256.cer
-    echo        请先运行 make_cert_sha1.bat 或 make_cert_sha256.bat 生成证书
+    echo [错误] 上级目录里既没有 code_sha1.cer 也没有 code_sha256.cer
+    echo        请先运行 make_cert.bat，按提示选 1 或 2 生成证书
     echo.
     pause
     exit /b 1
@@ -40,7 +40,7 @@ set /a OK+=1
 goto NEXT2
 
 :FAIL1
-echo [失败] SHA1 证书导入失败，请确认文件未被损坏
+echo [失败] SHA1 证书导入失败，请确认文件未损坏
 set /a FAIL+=1
 
 :NEXT2
@@ -54,7 +54,7 @@ set /a OK+=1
 goto DONE
 
 :FAIL2
-echo [失败] SHA256 证书导入失败，请确认文件未被损坏
+echo [失败] SHA256 证书导入失败，请确认文件未损坏
 set /a FAIL+=1
 goto DONE
 
@@ -71,7 +71,7 @@ echo ==================================================
 echo   导入结束：成功 !OK! 项，失败 !FAIL! 项
 echo ==================================================
 echo.
-echo 提示：系统仍提示"未知发布者"时，请刷新证书存储或重新登录后再试
+echo 提示：系统仍提示"未知发布者"时，请刷新证书存储，或重新登录一次
 echo.
 pause
 if !FAIL! gtr 0 exit /b 1

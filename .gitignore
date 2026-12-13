@@ -25,3 +25,7 @@ desktop.ini
 .vscode/
 .idea/
 *.log
+
+# 自己编译出来的测试/壳子程序
+test.exe
+*.test.exe

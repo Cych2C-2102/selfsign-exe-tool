@@ -7,7 +7,7 @@
 
 本工具集可以：
 1. 使用 OpenSSL 生成自签代码签名证书，支持配置 50 年 / 100 年有效期；区分 SHA1（复古兼容）、SHA256 两种证书。
-2. 配套批处理一键提权运行证书生成脚本，自动生成 pfx、cer。
+2. 证书生成只留一个入口：`make_cert.bat` 菜单输入 1 / 2，自动提权、自动生成 pfx 与 cer。
 3. 提供独立签名脚本：单独 SHA1 签名、单独 SHA256 签名、双签名脚本。
 4. 附带 `test.test.exe`，是简易 a+b 测试程序，用来快速验证整套签名流程是否正常。
 5. 单独提供 `Win7` 目录：适配 Win7 环境的证书生成、导入脚本，规避高版本 PowerShell 语法问题。
@@ -30,21 +30,25 @@
 - 直接下载引导链接（直链）：https://go.microsoft.com/fwlink/?linkid=2331960
 
 ### 2. 证书生成（现代 Windows：Win10 / Win11）
-根目录的 `make_cert_sha1.ps1`、`make_cert_sha256.ps1` 是证书生成脚本。
-- `RunAsAdmin_SHA1.bat`：以管理员身份运行，生成 SHA1 证书，可设置 50 年有效期，RSA长度2048，适配老系统测试。
-- `runas_Admin_make_SHA256.bat`：管理员运行，生成 SHA256 证书，可设置 100 年有效期，RSA长度4096 属于新项目更安全。 
+v1.5 起两套证书合并成一个入口：双击 `make_cert.bat`（实际执行 `make_cert.ps1`），在菜单里输入序号即可，非管理员会自动弹 UAC 申请提权。
+- 输入 `1`：RSA 2048 + SHA1，有效期 50 年，输出 `code_sha1.pfx` / `code_sha1.cer`，适配 Win7 等老系统。
+- 输入 `2`：RSA 4096 + SHA256，有效期 100 年，输出 `code_sha256.pfx` / `code_sha256.cer`，新项目更安全。
+- 输入 `0`：退出。输入其它字符会提示重输，不会闪退。
+- 生成后自动导入【受信任的根证书颁发机构】；导入失败时按提示手动双击 `.cer` 导入。
 - 生成产物：`.pfx`（带私钥，签名用）、`.cer`（公钥，给其他机器导入信任）。
 
 ### 3. Win7 用户专用流程
 不要直接运行根目录的 ps1（Win7 的 PowerShell 版本低，语法不兼容）：
-- 进入 `Win7` 文件夹，使用文件夹内专门适配 Win7 的批处理。
-- 脚本会调用 OpenSSL 生成证书，并支持一键导入证书到【受信任的根证书颁发机构】存储。
+- 进入 `Win7` 文件夹，运行 `make_cert.bat`，同样在菜单里选 `1`（SHA1）或 `2`（SHA256）。
+- 脚本内部就是 OpenSSL 纯批处理调用，不依赖 PowerShell。
+- 证书生成后，右键以管理员身份运行 `install_root.bat`，一键导入【受信任的根证书颁发机构】。
 - 导入完成之后，再使用签名脚本对 EXE 签名。
 
 ### 4. 执行签名
 - `sign_sha1_only.bat`：仅 SHA1 签名，适合老系统兼容测试。
 - `sign_sha256_only.bat`：仅 SHA256 签名。
-- `Sign_double.bat`：双签名流程。
+- `Sign_double.bat`：双签名流程（SHA1 主签 + SHA256 追加），对外发版用这个。
+- `sign_sha256_primary.bat`：反向顺序实验（SHA256 主签 + SHA1 追加裸签），仅用于验证结论，不要用于发版。
 - 使用方式：可以直接把 EXE 文件拖拽到 bat 上；脚本也支持自动扫描当前目录 exe。
 - 可以先用 `test.test.exe` 测试，确认签名、时间戳是否正常。
 
@@ -79,6 +83,7 @@
 ## 风险提示
 - 本项目面向学习、虚拟机测试、内部实验，不是商用代码签名方案。
 - SHA1 代码签名在新版 Windows 存在限制，仅用于复古兼容性测试。
+- v1.5 实测结论：SHA1 不能当追加层。signtool 的 `/as` 不允许配 `/t`，而 SHA1 配 RFC3161 时间戳会被直接拒绝（`0x80096005`），所以「SHA256 主签 + SHA1 追加」产不出发版可用的双签名包；何况 Win7 只读取第一层签名。双签名固定用 `Sign_double.bat`（SHA1 主 + SHA256 追加）。
 - 时间戳服务器有可能网络连通失败，签名前请确认网络通畅。
 
 This is English part . 如果你想看中文，请往上翻。 
@@ -91,7 +96,7 @@ A set of scripts for locally generating self-signed certificates and applying Au
 This toolkit can:
 
 1. Generate self-signed code-signing certificates using OpenSSL, configurable for 50-year / 100-year validity periods; separate SHA1 (legacy compatibility) and SHA256 certificates.
-2. Provide batch scripts to launch certificate generation with administrator privileges, automatically outputting `.pfx` and `.cer` files.
+2. A single certificate entry point: `make_cert.bat` with a 1 / 2 menu, auto-elevating and outputting `.pfx` and `.cer` automatically.
 3. Offer independent signing scripts: SHA1-only signing, SHA256-only signing, and dual-signing scripts.
 4. Include `test.test.exe`, a simple a+b test program for quickly verifying the full signing workflow.
 5. Provide a separate `Win7` folder: certificate generation and import scripts tailored for Windows 7, avoiding incompatible syntax from newer PowerShell versions.
@@ -118,25 +123,29 @@ This toolkit can:
 
 ### 2. Certificate Generation (Modern Windows: Win10 / Win11)
 
-`make_cert_sha1.ps1` and `make_cert_sha256.ps1` in the root directory are the certificate generation scripts.
+Since v1.5 both certificates share one entry point: double-click `make_cert.bat` (which runs `make_cert.ps1`) and pick a number from the menu. It requests UAC elevation automatically when needed.
 
-- `RunAsAdmin_SHA1.bat`: Run as administrator to generate an SHA1 certificate. Configured for a 50-year validity period with a 2048-bit RSA key for legacy system testing.
-- `runas_Admin_make_SHA256.bat`: Run as administrator to generate an SHA256 certificate. Configured for a 100-year validity period with a 4096-bit RSA key for stronger security.
+- Enter `1`: RSA 2048 + SHA1, 50-year validity, outputs `code_sha1.pfx` / `code_sha1.cer`, for legacy systems such as Windows 7.
+- Enter `2`: RSA 4096 + SHA256, 100-year validity, outputs `code_sha256.pfx` / `code_sha256.cer`, stronger for new projects.
+- Enter `0`: exit. Any other input is rejected with a retry prompt instead of crashing.
+- The certificate is imported into **Trusted Root Certification Authorities** automatically; if import fails, follow the on-screen hint and double-click the `.cer` file manually.
 - Output files: `.pfx` (contains private key, used for signing), `.cer` (public key, to be imported for trust on other machines).
 
 ### 3. Dedicated Workflow for Windows 7 Users
 
 Do not run the PowerShell scripts in the root directory directly (PowerShell on Windows 7 is old and incompatible with the syntax):
 
-- Enter the `Win7` folder and use the dedicated batch scripts inside.
-- The scripts call OpenSSL to generate certificates and support one-click import into the **Trusted Root Certification Authorities** store.
+- Enter the `Win7` folder and run `make_cert.bat`, then pick `1` (SHA1) or `2` (SHA256) in the menu.
+- The script is pure batch calling OpenSSL, so it does not depend on PowerShell.
+- After generation, run `install_root.bat` as administrator to import the certificate into **Trusted Root Certification Authorities**.
 - After importing the certificate, use the signing scripts to sign your EXE files.
 
 ### 4. Perform Signature
 
 - `sign_sha1_only.bat`: SHA1-only signature, for legacy compatibility testing.
 - `sign_sha256_only.bat`: SHA256-only signature.
-- `Sign_double.bat`: Dual-signing workflow.
+- `Sign_double.bat`: Dual-signing workflow (SHA1 primary + SHA256 appended) — use this for releases.
+- `sign_sha256_primary.bat`: Reverse-order experiment (SHA256 primary + untimestamped SHA1 appended). Verification only, not for releases.
 - Usage: Drag and drop an EXE file onto the batch file; the script can also automatically scan for EXE files in the current directory.
 - You may first test with `test.test.exe` to verify the signature and timestamp work correctly.
 
@@ -177,3 +186,4 @@ A signature only embeds digital information. To suppress Windows warnings, the `
 - This project is intended for learning, virtual machine testing and internal experiments only. It is not a commercial code-signing solution.
 - SHA1 code signatures are restricted on newer Windows versions and are only provided for retro-compatibility testing.
 - Timestamp servers may fail to connect due to network issues. Confirm your network connectivity before signing.
+- v1.5 measured result: SHA1 cannot serve as the appended layer. Signtool's `/as` rejects `/t`, and SHA1 with an RFC3161 timestamp is refused (`0x80096005`), so "SHA256 primary + SHA1 appended" cannot produce a releasable dual-signed file. Windows 7 also reads only the first signature layer. Keep using `Sign_double.bat` (SHA1 primary + SHA256 appended) for releases.

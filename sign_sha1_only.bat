@@ -3,7 +3,7 @@ chcp 936 >nul
 setlocal enableextensions enabledelayedexpansion
 cd /d "%~dp0"
 
-set "VER=1.4"
+set "VER=1.5"
 set "PFX_SHA1=code_sha1.pfx"
 set "PASS=123456"
 set "TSA_AUTH=http://timestamp.digicert.com;http://timestamp.sectigo.com;http://timestamp.entrust.net/TSS/Authenticode36"
